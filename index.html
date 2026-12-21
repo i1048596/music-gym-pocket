@@ -1,160 +1,75 @@
 ﻿<!doctype html>
-<html lang="zh-CN"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f7f6f0"><meta name="apple-mobile-web-app-capable" content="yes">
-<link rel="apple-touch-icon" href="icon.png"><link rel="manifest" href="app.webmanifest">
-<title>随身练耳 · Music Gym</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f7f6f0;color:#17392f;font:16px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif}
-main{max-width:500px;margin:auto;padding:calc(22px + env(safe-area-inset-top)) 17px calc(22px + env(safe-area-inset-bottom))}
-header,nav,.row,.keys,.slots,.actions{display:flex;align-items:center;justify-content:space-between;gap:7px}
-header{margin-bottom:23px;font-weight:800;letter-spacing:-.6px;font-size:21px}small,.tag{font-size:12px;letter-spacing:.6px;font-weight:600}
-.logo{display:flex;align-items:center;gap:9px}.logo svg{background:#174c3c;border-radius:12px;padding:6px}
-button,select{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer;border:0;border-radius:14px;background:#e7eae2;font-weight:600;min-height:46px;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
-button:active,.lit{transform:translateY(2px);filter:brightness(.88)}button:disabled{opacity:.54}nav{background:#e8eae2;padding:4px;border-radius:17px;gap:2px}nav button{flex:1;font-size:15px;min-height:42px;background:none}nav .active{background:white;box-shadow:0 2px 5px #193e3014}
-section{margin:17px 0;background:#103e34;color:#f4ffed;border-radius:26px;padding:20px;position:relative;overflow:hidden}
-.tag{color:#bdec97}select{background:#28564a;color:white;padding:0 10px;font-size:14px;min-height:44px}
-h1{font-size:26px;letter-spacing:-.6px;margin:7px 0 5px}p{font-size:14px;line-height:1.65;margin:0}
-#wave{display:flex;align-items:center;justify-content:space-between;height:80px;gap:2px}i{display:block;background:#bbf593;flex:1;border-radius:4px}i:nth-child(4n){opacity:.65}
-.playing i{animation:pulse .55s ease-in-out infinite alternate}@keyframes pulse{to{transform:scaleY(.25)}}
-#play{background:#c1f896;color:#113e32;width:100%;font-size:17px;min-height:53px;border-radius:17px}
-.slots{justify-content:center;margin:14px 0;gap:9px}.slot{display:grid;place-items:center;width:39px;height:39px;background:#e4e9de;border-radius:12px;font-weight:700}.filled{background:#225849;color:white}
-.keys{gap:5px;align-items:stretch}.keys button{flex:1;padding:0;background:white;box-shadow:0 4px 0 #d5dacd;border:1px solid #d9dfd5;min-height:111px;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:7px;padding-bottom:14px;border-radius:12px;font-size:17px}.keys small{color:#668176;font-size:11px}.keys button.lit{background:#c1f896}.keys .pad{background:#ffd79f;justify-content:center;padding:0;font-size:23px}
-#msg{text-align:center;margin:13px 0 6px;font-weight:600;min-height:24px;white-space:pre-line}.actions{margin-top:15px}.actions button{flex:1;font-size:14px}.actions button:last-child{background:#174c3c;color:white}
-footer{margin-top:22px;font-size:12px;color:#587269;text-align:center;line-height:1.8}details{margin:12px 0;text-align:left}summary{cursor:pointer;font-size:14px;padding:10px 0}
-[hidden]{display:none!important}@media(prefers-reduced-motion:reduce){.playing i{animation:none}}
-</style></head>
-<body><main>
-<header><div class="logo"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#c1f896" stroke-linecap="round" stroke-width="2.6"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 8v8M21 10v4"/></svg>Music Gym</div><small id="score"></small></header>
-<nav><button class="active">听音复弹</button><button>节奏模仿</button><button>自由即兴</button></nav>
-<section><div class="row"><span id="tag" class="tag"></span><select aria-label="难度或速度" id="level"></select></div>
-<h1 id="title"></h1><p id="hint"></p><div id="wave" aria-hidden="true"></div><button id="play"></button></section>
-<div id="slots" class="slots"></div><div id="keys" class="keys"></div>
-<p id="msg" role="status"></p>
-<div class="actions"><button id="again">重试</button><button id="answer">听答案</button><button id="next">换一题 →</button></div>
-<footer><span id="save"></span><details><summary>练习说明与声音设置</summary>
-<p>听音时先听参考音，再记住短句，按顺序弹出。节奏练习从你第一次点击开始计时，只比较相邻两击的间隔。即兴时试着用三个音回应伴奏，每轮四个和弦。<br>没有声音？请关闭 iPhone 静音模式，检查媒体音量，再点播放。节奏练习建议用手机扬声器或有线耳机。<br>成绩只保存在当前浏览器，清除网站数据会重置。即兴不会录音。</p></details></footer>
-</main><script>
-const $=id=>document.getElementById(id), names=['C','D','E','F','G','A','B'],notes=[0,2,4,5,7,9,11],sol=['Do','Re','Mi','Fa','Sol','La','Si']
-const tabs=[...document.querySelectorAll('nav button')], level=$('level'),play=$('play'),keys=$('keys'),msg=$('msg')
-let ctx,bus,timers=[],mode=0,target=[],input=[],busy=false,done=false,heard=false,shown=false,version=0
-const day=()=>new Date().toLocaleDateString('sv-SE')
-let today=day(),count=0
-try{count=Number(localStorage.getItem('gym-'+today))||0}catch{}
-function score(add=0){
- if(today!==day()){today=day();count=0}
- count+=add;$('score').textContent='今日完成 '+count+' 轮'
- try{localStorage.setItem('gym-'+today,count);$('save').textContent='进度保存在本机 · 无需登录'}catch{$('save').textContent='当前环境仅临时记录进度'}
-}
-function unlock(){
- ctx??=new (window.AudioContext||window.webkitAudioContext)()
- if(ctx.state!=='running')ctx.resume().catch(()=>msg.textContent='请再点一次播放')
- if(!bus){bus=ctx.createGain();bus.gain.value=.62;bus.connect(ctx.destination)}
-}
-function tone(n,t=ctx.currentTime,len=.42,g=.28){
- for(const [mult,vol] of [[1,g],[2,g*.17],[3,g*.05]]){
- const o=ctx.createOscillator(),a=ctx.createGain()
- o.frequency.value=261.6256*2**(n/12)*mult
- a.gain.setValueAtTime(0,t);a.gain.linearRampToValueAtTime(vol,t+.008);a.gain.exponentialRampToValueAtTime(.0001,t+len)
- o.connect(a).connect(bus);o.start(t);o.stop(t+len+.01)
- }}
-function later(f,sec){timers.push(setTimeout(f,sec*1000))}
-function stop(){
- version++;timers.forEach(clearTimeout);timers=[];bus?.disconnect();bus=null;busy=false;$('wave').className='';update()
-}
-function update(){
- play.textContent=busy?'■　停止':mode===2?'▶　播放伴奏':heard?'▶　再听一次':'▶　听示范'
- $('answer').disabled=busy;$('again').disabled=busy&&mode!==2
-}
-function slots(){
- $('slots').replaceChildren()
- if(mode===2)return
- target.forEach((v,i)=>{
- const el=document.createElement('span');el.className='slot'+(i<input.length?' filled':'')
- el.textContent=i<input.length?(mode?'●':names[input[i]]):'·';$('slots').append(el)
- })
-}
-function reset(){input=[];done=false;slots();msg.textContent=mode===2?'先随便弹几个音，试试手感':heard?'轮到你了':'点上方按钮，先听一遍'}
-function fresh(){
- stop();heard=shown=false
- const k=level.selectedIndex
- target=mode===0?Array.from({length:3+k},()=>Math.floor(Math.random()*[3,5,7][k])):Array.from({length:4+k},(_,i)=>i?[.3,.6,.9][Math.floor(Math.random()*(k===0?2:3))]:0)
- if(!mode&&new Set(target).size===1)target[1]=(target[0]+1)%3
- $('title').textContent=['把旋律弹回来','跟着节奏敲','给和弦一个回应'][mode]
- $('hint').textContent=[ '先听参考音 C，停一下，再记住后面 '+target.length+' 个音。','听完 '+target.length+' 声鼓点，再按相同的节奏敲击。','Am7 → Fmaj7 → Cmaj7 → G　·　循环伴奏'][mode]
- $('tag').textContent=['01  /  MELODY','02  /  RHYTHM','03  /  JAM'][mode]
- keys.replaceChildren()
- for(let i=0;i<(mode===1?1:mode===2?7:[3,5,7][k]);i++){
- const b=document.createElement('button')
- if(mode===1){b.className='pad';b.textContent='轻触打拍'}else b.innerHTML='<small>'+sol[i]+'</small>'+names[i]
- b.onpointerdown=e=>{if(e.button===0)tap(i,e.timeStamp)}
- b.onclick=e=>{if(!e.detail)tap(i,performance.now())}
- keys.append(b)
- }
- reset();update()
-}
-function flash(i){const b=keys.children[i];b.classList.add('lit');setTimeout(()=>b.classList.remove('lit'),155)}
-function tap(i,time){
- if((busy||done)&&mode!==2)return
- unlock();tone(mode===1?-13:notes[i],ctx.currentTime,mode===1?.16:.65);flash(i)
- if(mode===2||!heard)return
- input.push(mode?time:i);slots()
- if(input.length!==target.length)return
- done=true
- let ok,feedback
- if(mode){
- const errors=target.slice(1).map((gap,j)=>input[j+1]-input[j]-gap*1000)
- const avg=Math.round(errors.reduce((s,x)=>s+Math.abs(x),0)/errors.length)
- ok=avg<=100;feedback='平均间隔误差 '+avg+' 毫秒'
- }else{
- const first=input.findIndex((v,j)=>v!==target[j]);ok=first<0;feedback=ok?'每个音都对了':'第 '+(first+1)+' 个音再听听'
- }
- msg.textContent=(ok?'✓ ':'')+feedback
- if(ok&&!shown){score(1);shown=true}
-}
-function jam(){
- const beat=60/Number(level.value),bar=beat*4
- let start=ctx.currentTime+.08
- function schedule(){timers=[];
- if(start<ctx.currentTime)start=ctx.currentTime+.05
- ;[[-15,-5,0,4],[-19,-3,0,4],[-24,-5,-1,4],[-17,-5,-1,2]].forEach((ch,j)=>{
- const t=start+j*bar
- ch.forEach((n,h)=>tone(n,t+h*.025,bar*1.2,.14))
- tone(ch[1],t+beat*2,beat*2,.1)
- later(()=>msg.textContent='正在播放　'+['Am7','Fmaj7','Cmaj7','G'][j]+'　·　试试用三个音回答',t-ctx.currentTime)
- })
- start+=bar*4;later(schedule,start-ctx.currentTime-.3)
- }
- schedule()
-}
-async function listen(reveal=false){
- if(busy){stop();reset();return}
- unlock();const token=++version;busy=true;update()
- try{await ctx.resume()}catch{stop();msg.textContent='声音未启动，请再试一次';return}
- if(token!==version)return
- $('wave').className='playing'
- if(mode===2){jam();return}
- reset();heard=true;let offset=.06;const start=ctx.currentTime
- if(!mode){tone(0,start+offset);offset+=1;msg.textContent='参考音 C';later(()=>msg.textContent=reveal?'跟着亮起的键弹':'听短句…',.9)}
- else msg.textContent='听鼓点…'
- target.forEach((v,j)=>{
- if(mode)offset+=v
- tone(mode?-13:notes[v],start+offset,mode?.16:.5)
- if(reveal)later(()=>flash(mode?0:v),offset)
- if(!mode)offset+=.56
- })
- later(()=>{busy=false;$('wave').className='';update();msg.textContent=reveal?(mode?'间隔（毫秒）　'+target.slice(1).map(x=>x*1000).join(' · '):target.map(v=>names[v]).join('　')):'轮到你了'},offset+(mode?.27:0))
-}
-function choose(m){
- mode=m;tabs.forEach((b,i)=>{b.classList.toggle('active',m===i);b.setAttribute('aria-pressed',m===i)})
- level.replaceChildren();(m===2?['72','88','104']:m?['4 击','5 击','6 击']:['3 音','4 音','5 音']).forEach(s=>level.add(new Option(s+(m===2?' BPM':''),s)))
- $('again').hidden=$('answer').hidden=$('next').hidden=m===2
- fresh()
-}
-for(let i=0;i<57;i++){const b=document.createElement('i');b.style.height=(6+Math.abs(Math.sin(i*.41)*Math.sin(i*.119))*56)+'px';b.style.animationDelay=-i*.045+'s';$('wave').append(b)}
-tabs.forEach((b,i)=>b.onclick=()=>choose(i));level.onchange=fresh;play.onclick=()=>listen();$('answer').onclick=()=>listen(true);$('again').onclick=reset;$('next').onclick=fresh
-document.addEventListener('visibilitychange',()=>{if(document.hidden){stop();reset()}})
-score();choose(0)
-if(location.protocol==='https:'&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
-</script></body></html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101915">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="stylesheet" href="studio.css">
+<title>Music Gym · 随身练耳</title>
+</head>
+<body>
+<main>
+<header>
+<div class="brand"><svg viewBox="0 0 24 24"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 8v8M21 10v4"/></svg>Music Gym</div>
+<button id="goal" aria-label="今日目标和练习记录"><span id="ring"></span><b id="score"></b></button>
+<button id="settings" aria-label="练习设置"><svg viewBox="0 0 24 24"><path d="M4 7h4m4 0h8M4 17h9m4 0h3"/><circle cx="10" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button>
+</header>
+<div id="studio">
+<section class="cover">
+<div class="art" aria-hidden="true">
+<div class="sun"></div>
+<svg viewBox="0 0 360 156" preserveAspectRatio="none">
+<path fill="#93c79d" d="M0 115 Q90 123 194 84 T360 73V156H0"/>
+<path fill="#438c78" d="M0 100Q58 78 141 96T298 88Q335 66 360 64V156H0"/>
+<path fill="#235d52" d="M0 94Q72 126 171 99T360 104V156H0"/>
+<path fill="#133d39" d="M0 110Q90 79 203 119T360 102V156H0"/>
+<g id="grooves" fill="none" stroke="#d8f6be" stroke-opacity=".35" stroke-width=".7"></g>
+<g stroke="#163d33" stroke-width="1.5" fill="none"><path d="M220 37q4 -2 8 2q2 -6 7 -6M204 47q4 -1 6 2q1 -4 5 -5"/></g>
+</svg>
+</div>
+<div class="top"><span id="tag"></span><select aria-label="选择练习难度或速度" id="level"></select></div>
+<h1 id="title"></h1>
+<div class="player"><button id="play"></button><div class="track"><div id="wave" aria-hidden="true"></div><div class="meta"><b id="label"></b><span id="duration"></span></div></div></div>
+</section>
+<div class="line"><h2 id="task"></h2><button id="help">练习说明 <span>?</span></button></div>
+<p id="hint"></p>
+<div id="slots"></div>
+<div id="keys"></div>
+<div id="msg" role="status"></div>
+<div id="feedback"></div>
+<div class="actions">
+<button id="again"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>重试</button>
+<button id="answer">看示范</button><button id="next">下一题 <span>→</span></button>
+</div>
+<div id="jamTools" class="actions" hidden><button id="record">● 录旋律</button><button id="replay">回放</button><button id="store">收藏</button></div>
+</div>
+<section id="history" hidden>
+<div class="line"><h1>练习记录</h1><button id="back">继续练习 →</button></div>
+<div class="panel"><h2>最近七天</h2><div id="week"></div><p id="summary"></p></div>
+<h2>今日表现</h2><div class="panel" id="stats"></div>
+<h2>即兴收藏</h2><div id="clips" class="panel"></div>
+<p id="save"></p>
+</section>
+<nav aria-label="训练模式">
+<button><svg viewBox="0 0 24 24"><path d="M8 17V5l12-2v12M8 9l12-2"/><ellipse cx="5" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></svg>复弹</button>
+<button><svg viewBox="0 0 24 24"><path d="M2 12h4l3-9 5 18 3-9h5"/></svg>跟拍</button>
+<button><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16M15 4v16M8 5h2v8H8zM14 5h2v8h-2z"/></svg>即兴</button>
+<button><svg viewBox="0 0 24 24"><path d="M4 20V12M12 20V4M20 20V9" stroke-width="3.5"/></svg>记录</button>
+</nav>
+</main>
+<dialog id="sheet"><form method="dialog"><div class="line"><h2 id="sheetTitle"></h2><button aria-label="关闭">×</button></div></form>
+<div id="prefs">
+<label>每日目标<select id="daily"><option value="3">3 轮</option><option value="5">5 轮</option><option value="10">10 轮</option><option value="15">15 轮</option></select></label>
+<label>键盘音色<select id="timbre"><option>柔和电琴</option><option>清透木琴</option><option>纯净正弦</option></select></label>
+<label>旋律示范速度<select id="speed"><option value="1">标准</option><option value="1.4">慢速</option><option value=".75">快速</option></select></label>
+<label>应用音量<input type="range" id="volume" min="5" max="90" value="60"></label>
+<p>每道题首次通过算一轮，重试不会重复计数。即兴收藏单独保存。</p>
+</div>
+<div id="guide"><p id="guideText"></p><p>如果没有声音，请关闭 iPhone 静音模式，检查媒体音量后再播放。跟拍时建议使用扬声器或有线耳机。</p></div>
+</dialog>
+<script src="studio.js"></script>
+</body></html>
 
