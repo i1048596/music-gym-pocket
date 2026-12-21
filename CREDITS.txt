@@ -1,0 +1,13 @@
+﻿Audio sources and licenses
+
+Piano (VSO2), acoustic guitar (Iowa), electric bass (Karoryfer), violin and flute (VSO2):
+Tone.js Instruments sample collection, Nicholaus P. Brosowsky
+https://github.com/nbrosowsky/tonejs-instruments
+https://github.com/nbrosowsky/tonejs-instruments/blob/master/sample-source-info.txt
+CC BY 3.0 https://creativecommons.org/licenses/by/3.0/
+
+Electric piano: FluidR3 GM by Frank Wen, rendered by the MIDI.js Soundfonts project (gleitz).
+https://github.com/gleitz/midi-js-soundfonts/tree/gh-pages/FluidR3_GM/electric_piano_1-mp3
+CC BY 3.0 US https://creativecommons.org/licenses/by/3.0/us/
+
+Music Gym selected pitches, trimmed or padded them to 3 seconds, faded the tails, combined and re-encoded mono MP3 files, and adjusts playback pitch and envelopes in the app.

@@ -157,3 +157,58 @@ body[data-mode="4"] .cover h1{position:relative;top:-4px}
  body[data-mode="4"] #pitches.intervals{gap:4px}
  body[data-mode="4"] #earStatus{margin:2px 0;line-height:1.35}
 }
+
+#earBar{gap:6px}
+#earBar button{padding:0 10px;font-size:14px}
+#earBar #library{flex:1;justify-content:space-between;color:var(--accent);background:#254139}
+#drawer{width:min(100%,500px);max-width:100%;max-height:90dvh;margin:auto auto 0;border-radius:26px 26px 0 0;padding:14px 18px calc(20px + env(safe-area-inset-bottom));overscroll-behavior:contain}
+#drawer .line{position:sticky;top:-15px;background:var(--panel);z-index:2;padding-top:4px}
+#contents>button,#prefs>button{width:100%;background:#34493e;margin:6px 0}
+#contents>input{width:100%;padding:12px;font:inherit;border:1px solid #567064;background:#14231b;border-radius:12px}
+#contents h3,#workspace h3{font-size:13px;color:#b9cbbf;font-weight:500;margin:14px 0 8px}
+.tiles,#shortcuts,.craftKeys{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:8px 0}
+.tiles.thirds{grid-template-columns:repeat(3,minmax(0,1fr))}
+.tiles button{background:#32443b;font-size:14px;padding:0 5px}
+#contents .selected,#contents .apply,.tiles button[aria-pressed=true],#workspace .selected{background:var(--accent);color:#11362c}
+#contents .apply{position:sticky;bottom:0;box-shadow:0 6px 10px #14221c66}
+#shortcuts{display:flex;gap:4px;justify-content:center;margin:4px 0}
+#shortcuts button{flex:1;background:none;color:#c2d6cb;font-size:13px;min-height:40px;padding:0}
+#earStatus{overflow-wrap:anywhere}
+#pitches.route button{font-size:15px}
+#pitches.intervals.route{grid-template-columns:repeat(2,1fr)}
+#workspace{margin-top:14px}
+#workspace label{background:#1b2922;padding:5px 12px;font-size:14px}
+#workspace select{background:#293d32}
+.craftKeys{grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:14px 0}
+.craftKeys button{height:105px;background:#faf9eb;color:#143927;align-items:end;padding:10px 0;border-radius:9px;touch-action:none}
+.craftKeys button:active{background:var(--accent)}
+#prefs a{color:var(--mint)}
+body.creative .cover,body.creative #rangeOpen,body.creative #earControls{display:none}
+body.creative main{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+body.focus :is(header,nav,.cover,#library,#configure,#shortcuts,#earStats,#hint){display:none}
+body.focus #earControls{bottom:0;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+body.focus #earBar{justify-content:end}
+body.focus #pitches:not(.keyboard) button{height:clamp(64px,12vh,110px)}
+body.focus #earStatus{font-size:17px}
+@media(max-height:760px){
+ body[data-mode="4"] #shortcuts button{min-height:36px}
+ body[data-mode="4"] .cover{padding:9px 14px;background:#153849}
+ body[data-mode="4"] .cover .art,body[data-mode="4"] .cover .top,body[data-mode="4"] .cover .track{display:none}
+ body[data-mode="4"] .cover h1{color:var(--accent);top:0;padding:0;font-size:20px}
+ body[data-mode="4"] .cover{align-items:center;justify-content:space-between}
+ body[data-mode="4"]:not(.creative):not(.focus) .cover{display:flex}
+ body[data-mode="4"] .player{margin:0}
+ body[data-mode="4"] #play{height:44px;width:44px}
+}
+@media(orientation:landscape) and (max-height:550px){
+ main{max-width:960px;padding-inline:calc(14px + env(safe-area-inset-left)) calc(14px + env(safe-area-inset-right))}
+ nav{width:100%;max-width:960px;padding-block:3px calc(3px + env(safe-area-inset-bottom))}
+ nav button{flex-direction:row}
+ #earControls{bottom:calc(51px + env(safe-area-inset-bottom));max-width:960px}
+ body:not(.focus) header{margin:0}
+ #pitches.keyboard button,#keys button,.craftKeys button{height:clamp(110px,40vh,200px)}
+ #keys,.craftKeys,#pitches.keyboard{scroll-margin-block:12px 125px}
+ body.focus #pitches.keyboard button{height:45vh}
+ body.focus #earBar{margin:0}
+}
+

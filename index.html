@@ -19,10 +19,7 @@
 </header>
 <div id="studio">
 <div id="earBar" hidden>
-<select hidden id="exercise" aria-label="辨音练习类型">
-<option value="note">单音辨听</option><option value="melody">旋律音程</option><option value="direction">音程方向</option><option value="harmony">和声音程</option><option value="find">寻找目标音</option>
-</select>
-<div id="modes" role="group" aria-label="辨音练习类型"></div>
+<button id="library">练习目录 ⌄</button><button id="configure">练习选项</button><button id="focus">专注</button>
 </div>
 <section class="cover">
 <div class="art" aria-hidden="true">
@@ -44,7 +41,8 @@
 <p id="hint"></p>
 <div id="slots"></div>
 <div id="ear" hidden>
-<div id="pitches"></div>
+<div id="shortcuts"><button id="ref">参考音</button><button id="previous">上一题</button><button id="star">☆ 收藏</button><button id="free">自由试听</button></div>
+<div id="workspace"></div><div id="pitches"></div>
 <p id="earStatus" role="status"></p>
 <p id="earStats"></p>
 <div class="actions" id="earControls">
@@ -65,7 +63,7 @@
 <div class="panel"><h2>最近七天</h2><div id="week"></div><p id="summary"></p></div>
 <h2>今日表现</h2><div class="panel" id="stats"></div>
 <h2>即兴收藏</h2><div id="clips" class="panel"></div>
-<p id="save"></p>
+<h2>本机数据</h2><div class="actions"><button id="export">导出备份</button><button id="import">导入备份</button></div><input type="file" id="backup" hidden accept=".json,application/json"><p id="save"></p>
 </section>
 <nav aria-label="训练模式">
 <button><svg viewBox="0 0 24 24"><path d="M8 17V5l12-2v12M8 9l12-2"/><ellipse cx="5" cy="17" rx="3" ry="2.5"/><ellipse cx="17" cy="15" rx="3" ry="2.5"/></svg>复弹</button>
@@ -75,21 +73,18 @@
 <button id="earTab"><svg viewBox="0 0 24 24"><path d="M3 15v-3a9 9 0 0 1 18 0v3M3 13h4v7H5a2 2 0 0 1-2-2zM21 13h-4v7h2a2 2 0 0 0 2-2z"/></svg>辨音</button>
 </nav>
 </main>
-<dialog id="rangeSheet" aria-labelledby="rangeTitle">
-<form method="dialog"><div class="line"><h2 id="rangeTitle">训练范围</h2><button aria-label="取消">×</button></div></form>
-<p id="rangeHint"></p><div id="presets"></div><div id="options"></div>
-<div class="actions"><button id="cancelRange">取消</button><button id="applyRange">应用范围</button></div>
-</dialog>
+<dialog id="drawer"><form method="dialog"><div class="line"><h2 id="drawerTitle"></h2><button aria-label="关闭">×</button></div></form><div id="contents"></div></dialog>
 <dialog id="sheet"><form method="dialog"><div class="line"><h2 id="sheetTitle"></h2><button aria-label="关闭">×</button></div></form>
 <div id="prefs">
 <label>每日目标<select id="daily"><option value="3">3 轮</option><option value="5">5 轮</option><option value="10">10 轮</option><option value="15">15 轮</option></select></label>
-<label>键盘音色<select id="timbre"><option>柔和电琴</option><option>清透木琴</option><option>纯净正弦</option></select></label>
-<label>旋律示范速度<select id="speed"><option value="1">标准</option><option value="1.4">慢速</option><option value=".75">快速</option></select></label>
+<label>乐器音色<select id="timbre"><option>柔和电琴</option><option>清透木琴</option><option>纯净正弦</option><option value="piano">钢琴</option><option value="electric">电钢琴</option><option value="guitar-acoustic">木吉他</option><option value="bass-electric">电贝斯</option><option value="violin">小提琴</option><option value="flute">长笛</option></select></label>
+<button id="trySound">试听音色</button><p id="soundStatus"></p><div id="audioPrefs"></div><label>旋律示范速度<select id="speed"><option value="1">标准</option><option value="1.4">慢速</option><option value=".75">快速</option></select></label>
 <label>应用音量<input type="range" id="volume" min="5" max="90" value="60"></label>
+<button id="wake">保持屏幕常亮</button><p><a href="CREDITS.txt" target="_blank" rel="noopener">采样来源与授权</a></p>
 <p>每道题首次通过算一轮，重试不会重复计数。即兴收藏单独保存。</p>
 </div>
 <div id="guide"><p id="guideText"></p><p>如果没有声音，请关闭 iPhone 静音模式，检查媒体音量后再播放。跟拍时建议使用扬声器或有线耳机。</p></div>
 </dialog>
-<script src="studio.js"></script>
+<script src="studio.js"></script><script src="sounds.js"></script><script src="trainer.js"></script><script src="create.js"></script><script src="extras.js"></script>
 </body></html>
 
