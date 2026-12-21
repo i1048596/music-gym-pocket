@@ -60,3 +60,25 @@ body[data-mode="4"] :is(#keys,#msg,#feedback,#slots){display:none}
 #earStats{font-size:13px;margin:14px 0 0}
 nav{gap:4px}
 @media(max-height:740px){#pitches{gap:6px;margin:9px 0}#pitches button{height:58px}#earStatus{margin-bottom:5px}}
+
+#earBar{display:flex;gap:8px;margin-bottom:12px}
+#exercise{flex:1;color:var(--accent);min-width:0;font-size:15px}
+#rangeOpen{font-size:14px}
+#presets{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0}
+#presets button{font-size:13px;padding:0 10px;background:#32443a}
+#options{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:18px}
+#options button{background:#101915;font-size:14px;padding:0 2px;border:1px solid #53645e}
+#options button[aria-pressed=true]{background:#b8edff;color:#123442;border-color:#b8edff}
+#pitches.intervals{grid-template-columns:repeat(3,minmax(0,1fr))}
+#pitches.intervals button{height:55px;font-size:17px}
+#pitches.two{grid-template-columns:1fr 1fr}
+#pitches.three{grid-template-columns:repeat(3,1fr)}
+#pitches.keyboard{position:relative;display:flex;gap:2px;isolation:isolate}
+#pitches.keyboard button{flex:1;min-width:0;height:118px;background:#f6f5eb;color:#17392f;font-size:13px;justify-content:end;padding-bottom:12px;border-radius:8px}
+#pitches.keyboard .sharp{position:absolute;top:0;transform:translateX(-50%);width:9%;height:64%;background:#17231d;color:white;z-index:1;font-size:11px}
+#pitches.keyboard .right{background:var(--accent);color:#112d33}
+#pitches.keyboard .miss{background:#ffae8e;color:#401f14}
+body[data-mode="4"] .player{margin-top:30px}
+body[data-mode="4"] .line{margin-top:6px}
+body[data-mode="4"] #pitches{margin:10px 0}
+#rangeSheet{max-height:85dvh;overflow:auto}

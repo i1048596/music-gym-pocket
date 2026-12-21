@@ -72,7 +72,7 @@ function runWave(length){
  draw()
 }
 function update(){
- const label=busy?'停止播放':mode===4?(heard?'重听整题':'播放音阶与单音'):mode===2?'播放伴奏':heard?'再听一次':'播放示范'
+ const label=busy?'停止播放':mode===4?(heard?'重听整题':isNote()?'播放音阶与单音':exercise()==='find'?'播放起始音':'播放音程'):mode===2?'播放伴奏':heard?'再听一次':'播放示范'
  play.setAttribute('aria-label',label);$('label').textContent=label
  play.innerHTML='<svg viewBox="0 0 24 24">'+(busy?'<rect x="5" y="5" width="14" height="14" rx="3"/>':'<path d="M6 3 21 12 6 21Z"/>')+'</svg>'
  $('duration').textContent=mode===2?level.value+' BPM':duration().toFixed(1)+' s'
@@ -267,7 +267,134 @@ function earSummary(){
  return r.total?'答对 '+r.hits+' / '+r.total+' 题 · 正确率 '+Math.round(100*r.hits/r.total)+'%':'尚未作答'
 }
 const earStep=()=>[.46,.68,.32][level.selectedIndex]??.46
-const earDuration=()=>8*earStep()+1.32
+const exercise=()=>$('exercise').value
+const isNote=()=>exercise()==='note'
+const earDuration=()=>isNote()?8*earStep()+1.32:intervalLength()
+const distances=['纯一度','小二度','大二度','小三度','大三度','纯四度','三全音','纯五度','小六度','大六度','小七度','大七度','纯八度']
+const chromatic=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B']
+const noteName=n=>chromatic[(n+120)%12]+(4+Math.floor(n/12))
+const allNotes=scale.map((_,i)=>i),allSteps=distances.slice(1).map((_,i)=>i+1)
+const stepDefault=[2,4,5,7,9,12]
+function pool(){
+ const saved=isNote()?prefs.noteRange:prefs.intervalRange
+ return saved?.length>=2?saved:isNote()?allNotes:stepDefault
+}
+const pick=arr=>arr[Math.floor(Math.random()*arr.length)]
+let draft=[]
+function renderRange(){
+ const notesMode=isNote()
+ $('options').replaceChildren()
+ for(const i of notesMode?allNotes:allSteps){
+  const b=document.createElement('button')
+  b.textContent=notesMode?pitchNames[i]+' '+degrees[i]:distances[i]
+  b.setAttribute('aria-pressed',String(draft.includes(i)))
+  b.onclick=()=>{
+   draft=draft.includes(i)?draft.filter(x=>x!==i):[...draft,i].sort((a,b)=>a-b)
+   b.setAttribute('aria-pressed',String(draft.includes(i)))
+   $('applyRange').disabled=draft.length<2
+  }
+  $('options').append(b)
+ }
+ $('applyRange').disabled=draft.length<2
+}
+$('rangeOpen').onclick=()=>{
+ stop()
+ draft=[...pool()]
+ $('rangeHint').textContent=isNote()?'至少选两个音。参考音阶仍完整播放，题目只从所选音中抽取。':'至少选两个音程。四种音程练习共用这个范围，单音范围单独保存。'
+ const sets=isNote()?[['三音',[0,2,4]],['五声',[0,1,2,4,5]],['相邻音',[2,3,4]],['半音组',[2,3,6,7]],['全部八音',allNotes]]:[['三度与五度',[3,4,7]],['常用音程',stepDefault],['全部音程',allSteps]]
+ $('presets').replaceChildren()
+ for(const [name,list] of [...sets,['清空',[]]]){
+  const b=document.createElement('button');b.textContent=name
+  b.onclick=()=>{draft=[...list];renderRange()}
+  $('presets').append(b)
+ }
+ renderRange();$('rangeSheet').showModal()
+}
+$('cancelRange').onclick=()=>$('rangeSheet').close()
+$('applyRange').onclick=()=>{
+ if(draft.length<2)return
+ prefs[isNote()?'noteRange':'intervalRange']=[...draft]
+ write('gym-settings',prefs);$('rangeSheet').close();fresh()
+}
+$('exercise').onchange=()=>{stop();fresh()}
+let base=0,direction=1
+const intervalGap=()=>[.78,1.1,.55][level.selectedIndex]??.78
+const intervalLength=()=>exercise()==='harmony'?1.5:exercise()==='find'?1:intervalGap()+1
+const directionName=d=>d===1?'上行':'下行'
+function newInterval(){
+ pitch=pick(pool());direction=exercise()==='direction'?pick([-1,1]):1
+ base=exercise()==='find'?0:pick([0,2,4,5,7,9,11])
+ const type=exercise()
+ $('title').textContent=$('exercise').selectedOptions[0].text
+ $('tag').textContent='04  /  INTERVALS'
+ $('task').textContent={melody:'两个音相隔多远？',direction:'第二个音往哪走？',harmony:'同时响起的两个音相隔多远？',find:'找到 C4 上方的'+distances[pitch]}[type]
+ $('hint').textContent={melody:'先后播放两个上行音，听出它们之间的音程。',direction:'听两个音，判断第二个音比第一个高还是低。',harmony:'两个音一起响。作答后可分开听，核对音程。',find:'先听起始音，再在键盘上选出目标音。'}[type]
+ const grid=$('pitches')
+ grid.className=type==='find'?'keyboard':type==='direction'||pool().length===2?'intervals two':'intervals'
+ const answers=type==='direction'?[1,-1]:type==='find'?[0,...allSteps]:pool()
+ const expected=type==='direction'?direction:pitch
+ let white=0
+ for(const n of answers){
+  const b=document.createElement('button')
+  b.dataset.value=n
+  b.textContent=type==='direction'?(n===1?'↗ 上行':'↘ 下行'):type==='find'?intervalName(n):distances[n]
+  if(type==='find'){
+   if(scale.includes(n))white++
+   else{b.className='sharp';b.style.left=white*12.5+'%'}
+  }
+  b.onclick=()=>{
+   if(busy||!heard||choice!==null)return
+   choice=n
+   if(n===expected)score(1)
+   else b.classList.add('miss')
+   grid.querySelector('[data-value="'+expected+'"]').classList.add('right')
+   if(type==='find'){unlock();tone(n,ctx.currentTime,.8)}
+   earUpdate()
+  }
+  grid.append(b)
+ }
+ update();earUpdate()
+}
+function intervalName(end){
+ const delta=end-base
+ const letters=[0,1,1,2,2,3,3,4,5,5,6,6,7]
+ const pos=scale.indexOf(base)+Math.sign(delta)*letters[Math.abs(delta)]
+ const degree=(pos+14)%7,octave=Math.floor(pos/7)
+ const alteration=end-(scale[degree]+12*octave)
+ return names[degree]+(alteration<0?'♭'.repeat(-alteration):'♯'.repeat(alteration))+(4+octave)
+}
+function intervalFeedback(){
+ const type=exercise(),second=base+direction*pitch
+ const right=choice===(type==='direction'?direction:pitch)
+ const answer=type==='direction'?directionName(direction):type==='find'?intervalName(second):distances[pitch]
+ return (right?'✓ 答对了':'正确答案是'+answer)+'\n'+noteName(base)+' → '+intervalName(second)+' · '+distances[pitch]+' · '+pitch+' 个半音'
+}
+function playInterval(start,compare){
+ const type=exercise(),second=base+direction*pitch
+ const gap=intervalGap()
+ const status=$('earStatus')
+ let length=intervalLength()
+ if(compare){
+  const wrong=choice!==(type==='direction'?direction:pitch)
+  const chosen=type==='direction'?base+choice*pitch:base+choice
+  const pairs=wrong?[chosen,second]:[second]
+  pairs.forEach((end,j)=>{
+   const t=j*(gap+1.25)
+   tone(base,start+t,.85);tone(end,start+t+gap,.85)
+   later(()=>status.textContent=(wrong&&!j?'你的选择':'正确音程')+' · '+noteName(base)+' → '+intervalName(end),t+.05)
+  })
+  length=(pairs.length-1)*(gap+1.25)+gap+1
+ }else if(type==='harmony'){
+  status.textContent='听两个音同时响起…'
+  tone(base,start,1.45,.22);tone(second,start,1.45,.22)
+ }else{
+  status.textContent=type==='find'?'起始音 · C4':'听第一个音，再听第二个音…'
+  tone(base,start,.85)
+  if(type!=='find')tone(second,start+gap,.85)
+ }
+ runWave(length)
+ later(()=>{heard=true;busy=false;cancelAnimationFrame(anim);progress(1);update();earUpdate()},length)
+}
 function clearEarLight(){
  for(const el of $('pitches').children)el.classList.remove('guide')
 }
@@ -275,8 +402,14 @@ function earUpdate(){
  $('single').disabled=busy||!heard
  $('pair').disabled=busy||choice===null
  $('advance').disabled=busy||choice===null
+ $('earStats').hidden=!isNote()
+ $('single').textContent=isNote()?'重听单音':exercise()==='find'?'重听起音':'重听音程'
  $('earStats').textContent='今日辨音 · '+earSummary()
  for(const b of $('pitches').children)b.setAttribute('aria-disabled',String(busy||!heard||choice!==null))
+ if(!isNote()){
+  $('earStatus').textContent=choice!==null?intervalFeedback():heard?'请选择答案':'点播放，听完再作答'
+  return
+ }
  if(choice===null){
   $('earStatus').textContent=heard?'刚才最后一个音是哪一个？':'点播放，听完最后一个音再选择'
  }else{
@@ -285,7 +418,13 @@ function earUpdate(){
  }
 }
 function newEar(){
- pitch=Math.floor(Math.random()*8);choice=null;heard=false
+ choice=null;heard=false
+ $('pitches').replaceChildren()
+ $('rangeOpen').textContent='训练范围 · '+pool().length
+ level.hidden=['find','harmony'].includes(exercise())
+ if(!isNote())return newInterval()
+ pitch=pick(pool())
+ $('pitches').className=pool().length===2?'two':pool().length===3?'three':''
  $('title').textContent='单音辨听'
  $('task').textContent='听出最后一个音'
  $('hint').textContent='先听 C 大调上行音阶，停顿后会响起一个单音。'
@@ -293,6 +432,7 @@ function newEar(){
  $('pitches').replaceChildren()
  pitchNames.forEach((name,i)=>{
   const b=document.createElement('button')
+  b.hidden=!pool().includes(i)
   b.innerHTML=name+'<small>'+degrees[i]+'</small>'
   b.onclick=()=>{
    if(busy||!heard||choice!==null)return
@@ -319,6 +459,7 @@ async function earPlay(kind){
  if(token!==version)return
  const start=ctx.currentTime+.05,step=earStep()
  const pair=kind==='pair',full=kind==='full'
+ if(!isNote()){playInterval(start,pair);return}
  const seq=pair?(choice===pitch?[0,pitch]:[0,choice,pitch]):[pitch]
  const offset=full?8*step+.48:0
  const length=offset+(seq.length-1)*.88+.84
@@ -327,7 +468,7 @@ async function earPlay(kind){
   $('earStatus').textContent='先听音阶 · C4 到 C5'
   scale.forEach((n,i)=>{
    tone(n,start+i*step,Math.min(step*1.2,.68))
-   later(()=>{clearEarLight();$('pitches').children[i].classList.add('guide')},.05+i*step)
+   later(()=>{clearEarLight();$('earStatus').textContent=pitchNames[i]+' · '+degrees[i];$('pitches').children[i].classList.add('guide')},.05+i*step)
   })
   later(()=>{clearEarLight();$('earStatus').textContent='准备听单音…'},.05+8*step)
  }
@@ -358,7 +499,7 @@ function choose(m){
  window.scrollTo(0,0)
  if(m===3){historyView();return}
  if(wasHistory&&m===mode){if(mode===4){earUpdate();return}if(mode===2)reset();else if(!done && !input.length)reset();return}
- mode=m;document.body.dataset.mode=m
+ mode=m;document.body.dataset.mode=m;level.hidden=false;$('earBar').hidden=m!==4
  level.replaceChildren()
  ;(m===4?['标准','慢速','快速']:m===2?['72','88','104']:m?['4 击','5 击','6 击']:['3 音','4 音','5 音']).forEach(s=>level.add(new Option(s+(m===2?' BPM':''),s)))
  level.selectedIndex=prefs['mode'+m]??0
@@ -370,7 +511,7 @@ function sheet(settings){
  finishRecording()
  $('sheetTitle').textContent=settings?'练习设置':'怎样练习'
  $('prefs').hidden=!settings;$('guide').hidden=settings
- $('guideText').textContent=mode===4?'先听 C4 到 C5，再听随机单音。上行音阶会亮键，题目音不亮。可单独重听，选定后只统计第一次答案。对照听会先放低音 Do，再放正确音。答错时还会在两者之间播放你选的音。右上角可调音阶速度。':[
+ $('guideText').textContent=mode===4&&!isNote()?'旋律音程先后播放两个音，和声音程同时播放。方向练习只判断升降。寻找目标音时从 C4 向上找指定音程。答完点对照听，先听你的选择，再听正确音程。训练范围控制出题音程，不影响单音辨听。':mode===4?'先听 C4 到 C5，再听随机单音。上行音阶会亮键，题目音不亮。可单独重听，选定后只统计第一次答案。对照听会先放低音 Do，再放正确音。答错时还会在两者之间播放你选的音。右上角可调音阶速度。':[
  '第一个 C 用来定位，不用复弹。等「轮到你了」出现，再按顺序弹后面的音。橙色格子表示音高有偏差，可以重试，或看亮键示范。右上角可以调慢示范。',
  '等示范结束，从第一击开始模仿。系统比较相邻两击的间隔，平均误差不超过 100 毫秒就算通过。早或晚指相对上一击的间隔。','点播放，亮起的和弦会随伴奏变化。点「录旋律」后弹琴，再点「结束」。只保存琴键和时间，不录麦克风或伴奏。新录制会替换未收藏的片段。'
  ][mode]
@@ -397,5 +538,6 @@ document.addEventListener('visibilitychange',()=>{
 })
 score();choose(4)
 if(location.protocol==='https:'&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+
 
 

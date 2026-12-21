@@ -18,6 +18,12 @@
 <button id="settings" aria-label="练习设置"><svg viewBox="0 0 24 24"><path d="M4 7h4m4 0h8M4 17h9m4 0h3"/><circle cx="10" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button>
 </header>
 <div id="studio">
+<div id="earBar" hidden>
+<select id="exercise" aria-label="辨音练习类型">
+<option value="note">单音辨听</option><option value="melody">旋律音程</option><option value="direction">音程方向</option><option value="harmony">和声音程</option><option value="find">寻找目标音</option>
+</select>
+<button id="rangeOpen">训练范围</button>
+</div>
 <section class="cover">
 <div class="art" aria-hidden="true">
 <div class="sun"></div>
@@ -67,6 +73,11 @@
 <button id="earTab"><svg viewBox="0 0 24 24"><path d="M3 15v-3a9 9 0 0 1 18 0v3M3 13h4v7H5a2 2 0 0 1-2-2zM21 13h-4v7h2a2 2 0 0 0 2-2z"/></svg>辨音</button>
 </nav>
 </main>
+<dialog id="rangeSheet" aria-labelledby="rangeTitle">
+<form method="dialog"><div class="line"><h2 id="rangeTitle">训练范围</h2><button aria-label="取消">×</button></div></form>
+<p id="rangeHint"></p><div id="presets"></div><div id="options"></div>
+<div class="actions"><button id="cancelRange">取消</button><button id="applyRange">应用范围</button></div>
+</dialog>
 <dialog id="sheet"><form method="dialog"><div class="line"><h2 id="sheetTitle"></h2><button aria-label="关闭">×</button></div></form>
 <div id="prefs">
 <label>每日目标<select id="daily"><option value="3">3 轮</option><option value="5">5 轮</option><option value="10">10 轮</option><option value="15">15 轮</option></select></label>
