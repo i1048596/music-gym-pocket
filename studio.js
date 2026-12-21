@@ -54,12 +54,13 @@ function later(f,sec){
  const id=setTimeout(()=>{timers.delete(id);f()},sec*1000);timers.add(id)
 }
 function stop(){
+ if(mode===4)clearEarLight()
  version++;timers.forEach(clearTimeout);timers.clear();cancelAnimationFrame(anim)
  bus?.disconnect();bus=null;busy=false
  if(preview){preview.textContent='播放';preview=null}
- progress(0);update()
+ progress(0);update();if(mode===4)earUpdate()
 }
-function duration(){return mode===2?960/Number(level.value):mode===1?target.reduce((a,b)=>a+b,0)+.33:1.06+target.length*.56*Number($('speed').value)}
+function duration(){if(mode===4)return earDuration();return mode===2?960/Number(level.value):mode===1?target.reduce((a,b)=>a+b,0)+.33:1.06+target.length*.56*Number($('speed').value)}
 function progress(p){Array.from($('wave').children).forEach((b,i)=>b.classList.toggle('on',i<p*48))}
 function runWave(length){
  const start=ctx.currentTime
@@ -71,7 +72,7 @@ function runWave(length){
  draw()
 }
 function update(){
- const label=busy?'停止播放':mode===2?'播放伴奏':heard?'再听一次':'播放示范'
+ const label=busy?'停止播放':mode===4?(heard?'重听整题':'播放音阶与单音'):mode===2?'播放伴奏':heard?'再听一次':'播放示范'
  play.setAttribute('aria-label',label);$('label').textContent=label
  play.innerHTML='<svg viewBox="0 0 24 24">'+(busy?'<rect x="5" y="5" width="14" height="14" rx="3"/>':'<path d="M6 3 21 12 6 21Z"/>')+'</svg>'
  $('duration').textContent=mode===2?level.value+' BPM':duration().toFixed(1)+' s'
@@ -90,11 +91,13 @@ function slots(){
  })
 }
 function reset(){
+ if(mode===4){earUpdate();return}
  input=[];done=false;slots();$('feedback').replaceChildren()
  msg.textContent=mode===2?'试着只用三个音，弹一句，再留一点空白':heard?'轮到你了':mode?'点播放听鼓点，再模仿':'点播放听短句，也可以先试试琴键'
 }
 function fresh(){
  finishRecording();stop();heard=shown=false
+ if(mode===4){newEar();return}
  const k=level.selectedIndex
  target=mode===0?Array.from({length:3+k},()=>Math.floor(Math.random()*[3,5,7][k])):Array.from({length:4+k},(_,i)=>i?[.3,.6,.9][Math.floor(Math.random()*(k===0?2:3))]:0)
  if(!mode&&new Set(target).size===1)target[1]=(target[0]+1)%3
@@ -233,6 +236,9 @@ function historyView(){
   row.textContent=(i?'节奏模仿':'听音复弹')+'　'+(s.tries[i]?s.tries[i]+' 次作答 · '+Math.round(100*s.hits[i]/s.tries[i])+'% 通过'+(i?' · 平均误差 '+Math.round(s.error/s.tries[i])+' ms':''):'今天还没练')
   $('stats').append(row)
  }
+ const earRow=document.createElement('p')
+ earRow.textContent='单音辨听　'+earSummary()
+ $('stats').append(earRow)
  $('clips').replaceChildren()
  if(!clips.length)$('clips').innerHTML='<p>在即兴里录一段旋律，点「收藏」后就能来这里回听。</p>'
  clips.forEach((c,j)=>{
@@ -250,6 +256,100 @@ function historyView(){
  })
  $('save').textContent=available?'仅保存在此浏览器，清除网站数据会丢失记录。':'当前浏览器无法保存新记录。'
 }
+const scale=[0,2,4,5,7,9,11,12]
+const pitchNames=['C4','D4','E4','F4','G4','A4','B4','C5']
+const degrees=['Do','Re','Mi','Fa','Sol','La','Si','高 Do']
+const intervals=['纯一度','大二度','大三度','纯四度','纯五度','大六度','大七度','纯八度']
+let pitch=0,choice=null
+const earDay=()=>read('gym-ear-'+day(),{total:0,hits:0})
+function earSummary(){
+ const r=earDay()
+ return r.total?'答对 '+r.hits+' / '+r.total+' 题 · 正确率 '+Math.round(100*r.hits/r.total)+'%':'尚未作答'
+}
+const earStep=()=>[.46,.68,.32][level.selectedIndex]??.46
+const earDuration=()=>8*earStep()+1.32
+function clearEarLight(){
+ for(const el of $('pitches').children)el.classList.remove('guide')
+}
+function earUpdate(){
+ $('single').disabled=busy||!heard
+ $('pair').disabled=busy||choice===null
+ $('advance').disabled=busy||choice===null
+ $('earStats').textContent='今日辨音 · '+earSummary()
+ for(const b of $('pitches').children)b.setAttribute('aria-disabled',String(busy||!heard||choice!==null))
+ if(choice===null){
+  $('earStatus').textContent=heard?'刚才最后一个音是哪一个？':'点播放，听完最后一个音再选择'
+ }else{
+  const result=choice===pitch?'✓ 答对了':('你选了 '+pitchNames[choice]+'，答案是 '+pitchNames[pitch])
+  $('earStatus').textContent=result+'\nC4 → '+pitchNames[pitch]+' · '+intervals[pitch]
+ }
+}
+function newEar(){
+ pitch=Math.floor(Math.random()*8);choice=null;heard=false
+ $('title').textContent='单音辨听'
+ $('task').textContent='听出最后一个音'
+ $('hint').textContent='先听 C 大调上行音阶，停顿后会响起一个单音。'
+ $('tag').textContent='04  /  EAR TRAINING'
+ $('pitches').replaceChildren()
+ pitchNames.forEach((name,i)=>{
+  const b=document.createElement('button')
+  b.innerHTML=name+'<small>'+degrees[i]+'</small>'
+  b.onclick=()=>{
+   if(busy||!heard||choice!==null)return
+   choice=i
+   const r=earDay();r.total++
+   if(choice===pitch){r.hits++;score(1)}else b.classList.add('miss')
+   write('gym-ear-'+day(),r)
+   $('pitches').children[pitch].classList.add('right')
+   earUpdate()
+  }
+  $('pitches').append(b)
+ })
+ update();earUpdate()
+}
+async function earPlay(kind){
+ if(busy){stop();return}
+ if(kind==='pair'&&choice===null||kind==='single'&&!heard)return
+ const token=++version
+ busy=true;update();earUpdate()
+ try{unlock();await ctx.resume()}catch{
+  if(token===version){stop();$('earStatus').textContent='声音未启动，请再点一次播放'}
+  return
+ }
+ if(token!==version)return
+ const start=ctx.currentTime+.05,step=earStep()
+ const pair=kind==='pair',full=kind==='full'
+ const seq=pair?(choice===pitch?[0,pitch]:[0,choice,pitch]):[pitch]
+ const offset=full?8*step+.48:0
+ const length=offset+(seq.length-1)*.88+.84
+ runWave(length)
+ if(full){
+  $('earStatus').textContent='先听音阶 · C4 到 C5'
+  scale.forEach((n,i)=>{
+   tone(n,start+i*step,Math.min(step*1.2,.68))
+   later(()=>{clearEarLight();$('pitches').children[i].classList.add('guide')},.05+i*step)
+  })
+  later(()=>{clearEarLight();$('earStatus').textContent='准备听单音…'},.05+8*step)
+ }
+ seq.forEach((n,i)=>{
+  const t=offset+i*.88
+  tone(scale[n],start+t,.75)
+  later(()=>{
+   clearEarLight()
+   if(pair){
+    const label=i===0?'主音':i===seq.length-1?'正确音':'你选的音'
+    $('earStatus').textContent=label+' · '+pitchNames[n]
+    $('pitches').children[n].classList.add('guide')
+   }else $('earStatus').textContent='听这个音…'
+  },.05+t)
+ })
+ later(()=>{
+  heard=true;busy=false;cancelAnimationFrame(anim);progress(1);clearEarLight();update();earUpdate()
+ },length)
+}
+$('single').onclick=()=>earPlay('single')
+$('pair').onclick=()=>earPlay('pair')
+$('advance').onclick=()=>{newEar();earPlay('full')}
 function choose(m){
  const wasHistory=!$('history').hidden
  finishRecording();stop()
@@ -257,12 +357,12 @@ function choose(m){
  tabs.forEach((b,i)=>{b.classList.toggle('active',m===i);b.setAttribute('aria-pressed',m===i)})
  window.scrollTo(0,0)
  if(m===3){historyView();return}
- if(wasHistory&&m===mode){if(mode===2)reset();else if(!done && !input.length)reset();return}
+ if(wasHistory&&m===mode){if(mode===4){earUpdate();return}if(mode===2)reset();else if(!done && !input.length)reset();return}
  mode=m;document.body.dataset.mode=m
  level.replaceChildren()
- ;(m===2?['72','88','104']:m?['4 击','5 击','6 击']:['3 音','4 音','5 音']).forEach(s=>level.add(new Option(s+(m===2?' BPM':''),s)))
+ ;(m===4?['标准','慢速','快速']:m===2?['72','88','104']:m?['4 击','5 击','6 击']:['3 音','4 音','5 音']).forEach(s=>level.add(new Option(s+(m===2?' BPM':''),s)))
  level.selectedIndex=prefs['mode'+m]??0
- $('jamTools').hidden=m!==2;$('again').parentElement.hidden=m===2
+ $('jamTools').hidden=m!==2;$('again').parentElement.hidden=m===2||m===4; $('ear').hidden=m!==4
  fresh()
 }
 function sheet(settings){
@@ -270,7 +370,7 @@ function sheet(settings){
  finishRecording()
  $('sheetTitle').textContent=settings?'练习设置':'怎样练习'
  $('prefs').hidden=!settings;$('guide').hidden=settings
- $('guideText').textContent=[
+ $('guideText').textContent=mode===4?'先听 C4 到 C5，再听随机单音。上行音阶会亮键，题目音不亮。可单独重听，选定后只统计第一次答案。对照听会先放低音 Do，再放正确音。答错时还会在两者之间播放你选的音。右上角可调音阶速度。':[
  '第一个 C 用来定位，不用复弹。等「轮到你了」出现，再按顺序弹后面的音。橙色格子表示音高有偏差，可以重试，或看亮键示范。右上角可以调慢示范。',
  '等示范结束，从第一击开始模仿。系统比较相邻两击的间隔，平均误差不超过 100 毫秒就算通过。早或晚指相对上一击的间隔。','点播放，亮起的和弦会随伴奏变化。点「录旋律」后弹琴，再点「结束」。只保存琴键和时间，不录麦克风或伴奏。新录制会替换未收藏的片段。'
  ][mode]
@@ -286,8 +386,8 @@ for(let i=0;i<12;i++){
  $('grooves').append(path)
 }
 tabs.forEach((b,i)=>b.onclick=()=>{if(!b.classList.contains('active'))choose(i)})
-level.onchange=()=>{prefs['mode'+mode]=level.selectedIndex;write('gym-settings',prefs);fresh()}
-play.onclick=()=>{if(preview)stop();listen()}
+level.onchange=()=>{prefs['mode'+mode]=level.selectedIndex;write('gym-settings',prefs);if(mode===4){stop();return}fresh()}
+play.onclick=()=>{if(mode===4)return earPlay('full');if(preview)stop();listen()}
 $('answer').onclick=()=>listen(true);$('again').onclick=reset;$('next').onclick=fresh
 $('settings').onclick=()=>sheet(true);$('help').onclick=()=>sheet(false)
 $('goal').onclick=()=>choose(3);$('back').onclick=()=>choose(mode)
@@ -295,6 +395,7 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){finishRecording();if(busy||preview){stop();reset()}}
  else{score();if(!$('history').hidden)historyView()}
 })
-score();choose(0)
+score();choose(4)
 if(location.protocol==='https:'&&window.top===window&&'serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
+
 
