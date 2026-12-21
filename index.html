@@ -19,10 +19,10 @@
 </header>
 <div id="studio">
 <div id="earBar" hidden>
-<select id="exercise" aria-label="辨音练习类型">
+<select hidden id="exercise" aria-label="辨音练习类型">
 <option value="note">单音辨听</option><option value="melody">旋律音程</option><option value="direction">音程方向</option><option value="harmony">和声音程</option><option value="find">寻找目标音</option>
 </select>
-<button id="rangeOpen">训练范围</button>
+<div id="modes" role="group" aria-label="辨音练习类型"></div>
 </div>
 <section class="cover">
 <div class="art" aria-hidden="true">
@@ -40,14 +40,16 @@
 <h1 id="title"></h1>
 <div class="player"><button id="play"></button><div class="track"><div id="wave" aria-hidden="true"></div><div class="meta"><b id="label"></b><span id="duration"></span></div></div></div>
 </section>
-<div class="line"><h2 id="task"></h2><button id="help">练习说明 <span>?</span></button></div>
+<div class="line"><h2 id="task"></h2><button id="rangeOpen" hidden>训练范围</button><button id="help" aria-label="练习说明"><span class="helpText">练习说明</span><span>?</span></button></div>
 <p id="hint"></p>
 <div id="slots"></div>
 <div id="ear" hidden>
 <div id="pitches"></div>
 <p id="earStatus" role="status"></p>
-<div class="actions"><button id="single">重听单音</button><button id="pair">对照听</button><button id="advance">下一题 →</button></div>
 <p id="earStats"></p>
+<div class="actions" id="earControls">
+<button id="single">重听单音</button><button id="pair">对照听</button><button id="advance">下一题 →</button>
+</div>
 </div>
 <div id="keys"></div>
 <div id="msg" role="status"></div>
