@@ -1,4 +1,4 @@
-﻿Audio sources and licenses
+Audio sources and licenses
 
 Piano (VSO2), acoustic guitar (Iowa), electric bass (Karoryfer), violin and flute (VSO2):
 Tone.js Instruments sample collection, Nicholaus P. Brosowsky
@@ -11,3 +11,18 @@ https://github.com/gleitz/midi-js-soundfonts/tree/gh-pages/FluidR3_GM/electric_p
 CC BY 3.0 US https://creativecommons.org/licenses/by/3.0/us/
 
 Music Gym selected pitches, trimmed or padded them to 3 seconds, faded the tails, combined and re-encoded mono MP3 files, and adjusts playback pitch and envelopes in the app.
+
+Salamander Grand Piano, Yamaha C5: Alexander Holm, via Tone.js Audio.
+https://github.com/Tonejs/audio/tree/master/salamander
+https://github.com/Tonejs/audio/blob/master/salamander/README
+Creative Commons Attribution 3.0 https://creativecommons.org/licenses/by/3.0/
+17 stereo notes selected from C2 to C6. The warm variant uses a high-shelf filter.
+
+Electric Piano 2 and Nylon Acoustic Guitar: FluidR3 GM by Frank Wen,
+rendered by the MIDI.js Soundfonts project (gleitz).
+https://github.com/gleitz/midi-js-soundfonts
+Creative Commons Attribution 3.0 US https://creativecommons.org/licenses/by/3.0/us/
+
+Music Gym trimmed leading silence, adjusted levels, applied fades and
+concatenated three-second slices into MP3 banks for mobile playback.
+All new banks use pitch shifting and a short release envelope.

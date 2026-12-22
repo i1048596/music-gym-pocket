@@ -1,11 +1,11 @@
 'use strict'
 const arrangements=['1564','6451','1645','4536']
-const instruments=[['钢琴','piano'],['木吉他','guitar-acoustic'],['电钢琴','electric'],['小提琴','violin'],['长笛','flute'],['贝斯','bass-electric'],['纯正弦','纯净正弦']]
+const instruments=[['C5 三角钢琴','grand'],['C5 暖音钢琴','velvet'],['明亮电钢琴','ep2'],['尼龙弦吉他','nylon'],['钢琴','piano'],['木吉他','guitar-acoustic'],['电钢琴','electric'],['小提琴','violin'],['长笛','flute'],['贝斯','bass-electric'],['纯正弦','纯净正弦']]
 const backing={Cmaj7:[0,4,7,11],Am7:[-3,0,4,7],Fmaj7:[-7,-3,0,4],Dm7:[-10,-7,-3,0],G7:[-5,-1,2,5],Em7:[-8,-5,-1,2],Bm7b5:[-1,2,5,9]}
 const roots={Cmaj7:0,Am7:9,Fmaj7:5,Dm7:2,G7:7,Em7:4,Bm7b5:11}
 const relations=['根音','小二度 / ♭9','大二度 / 9','小三度','大三度','纯四度 / 11','增四度 / ♯11','纯五度','小六度 / ♭13','大六度 / 13','小七度','大七度']
 const seeds=[[0,1,2,4,5,4,2,1],[2,4,5,4,2,1,0,1],[4,2,3,4,5,6,7,4]]
-const craft={tempo:84,pattern:'1564',style:'流动分解',bass:'根音',lead:'piano',oct:0,tonality:'大调',pad:'Cmaj7',mel:0,explain:false,task:'自然结束'}
+const craft={tempo:84,pattern:'1564',style:'流动分解',bass:'根音',lead:'grand',oct:0,tonality:'大调',pad:'Cmaj7',mel:0,explain:false,task:'自然结束'}
 Object.assign(craft,read('gym-craft',{}))
 let seed=0,recordTime=null,recordEnd,reply=[],session=read('gym-replies',[])
 function saveCraft(){write('gym-craft',craft)}
