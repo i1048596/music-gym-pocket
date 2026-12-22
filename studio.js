@@ -2,7 +2,7 @@
 const $=id=>document.getElementById(id)
 const names=['C','D','E','F','G','A','B'],notes=[0,2,4,5,7,9,11],sol=['Do','Re','Mi','Fa','Sol','La','Si']
 const tabs=[...document.querySelectorAll('nav button')],level=$('level'),play=$('play'),keys=$('keys'),msg=$('msg')
-const chords=['Am7','Fmaj7','Cmaj7','G']
+
 let ctx,bus,mode=0,target=[],input=[],busy=false,done=false,heard=false,shown=false,version=0
 let timers=new Set(),anim,recStart=null,take=[],recTimer,preview=null,available=true
 const day=(d=new Date())=>d.toLocaleDateString('sv-SE')
@@ -55,12 +55,13 @@ function later(f,sec){
 }
 function stop(){
  cancelFollow();if(mode===4)clearEarLight()
+ if(mode===2)for(const b of document.querySelectorAll('#keys .chordNote,#slots .filled'))b.classList.remove('chordNote','filled')
  version++;timers.forEach(clearTimeout);timers.clear();cancelAnimationFrame(anim)
  bus?.disconnect();bus=null;busy=false
  if(preview){preview.textContent='播放';preview=null}
  progress(0);update();if(mode===4)earUpdate()
 }
-function duration(){if(mode===4)return earDuration();return mode===2?960/Number(level.value):mode===1?target.reduce((a,b)=>a+b,0)+.33:1.06+target.length*.56*Number($('speed').value)}
+function duration(){if(mode===4)return earDuration();return mode===2?60*jamPrefs().beats*jamList().length/jamPrefs().bpm:mode===1?target.reduce((a,b)=>a+b,0)+.33:1.06+target.length*.56*Number($('speed').value)}
 function progress(p){Array.from($('wave').children).forEach((b,i)=>b.classList.toggle('on',i<p*48))}
 function runWave(length){
  const start=ctx.currentTime
@@ -82,18 +83,19 @@ function update(){
 }
 function slots(){
  $('slots').replaceChildren()
- const list=mode===2?chords:target
+ if(mode===2)return jamSlots()
+ const list=target
  list.forEach((v,i)=>{
   const el=document.createElement('span')
-  el.className='slot'+(mode===2?' chord':i<input.length?' filled':heard&&!busy&&i===input.length?' focus':'')
-  el.textContent=mode===2?v:i<input.length?(mode?'●':names[input[i]]):'·'
+  el.className='slot'+(i<input.length?' filled':heard&&!busy&&i===input.length?' focus':'')
+  el.textContent=i<input.length?(mode?'●':names[input[i]]):'·'
   $('slots').append(el)
  })
 }
 function reset(){
  if(mode===4){earUpdate();return}
  input=[];done=false;slots();$('feedback').replaceChildren()
- msg.textContent=mode===2?'试着只用三个音，弹一句，再留一点空白':heard?'轮到你了':mode?'点播放听鼓点，再模仿':'点播放听短句，也可以先试试琴键'
+ msg.textContent=mode===2?'播放后，紫色小点会标出和弦内音':heard?'轮到你了':mode?'点播放听鼓点，再模仿':'点播放听短句，也可以先试试琴键'
 }
 function fresh(){
  finishRecording();stop();heard=shown=false
@@ -105,10 +107,11 @@ function fresh(){
  $('task').textContent=['记住这段旋律','敲出相同的节奏','用旋律回应和弦'][mode]
  $('hint').textContent=['先听参考音 C，只弹停顿后的 '+target.length+' 个音。','听完 '+target.length+' 声鼓点再敲，从第一下开始计时。','跟着伴奏弹奏，可单独录下 30 秒的琴键旋律。'][mode]
  $('tag').textContent=['01  /  MELODY','02  /  RHYTHM','03  /  JAM'][mode]
+ if(mode===2)jamLabels()
  keys.replaceChildren()
- for(let i=0;i<(mode===1?1:mode===2?7:[3,5,7][k]);i++){
+ for(let i=0;i<(mode===1?1:mode===2?8:[3,5,7][k]);i++){
   const b=document.createElement('button')
-  if(mode===1){b.className='pad';b.textContent='轻触打拍'}else b.innerHTML='<small>'+sol[i]+'</small>'+names[i]
+  if(mode===1){b.className='pad';b.textContent='轻触打拍'}else b.innerHTML='<small>'+(i===7?'高 Do':sol[i])+'</small>'+(mode===2?jamNote(i):names[i])
   b.onpointerdown=e=>{if(e.button===0)tap(i,e.timeStamp)}
   b.onclick=e=>{if(!e.detail)tap(i,performance.now())}
   keys.append(b)
@@ -118,10 +121,10 @@ function fresh(){
 function flash(i){const b=keys.children[i];b.classList.add('lit');setTimeout(()=>b.classList.remove('lit'),155)}
 function tap(i,time){
  if((busy||done)&&mode!==2)return
- unlock();tone(mode===1?-13:notes[i],ctx.currentTime,mode===1?.16:.65,.28,mode===1);flash(i)
+ unlock();tone(mode===1?-13:mode===2?jamKey(i):notes[i],ctx.currentTime,mode===1?.16:.65,.28,mode===1);flash(i)
  if(mode===2){
   if(recStart!==null){
-   take.push([i,Math.round(performance.now()-recStart)])
+   take.push([i,Math.round(performance.now()-recStart),jamKey(i)])
    msg.textContent='录制中 · 已弹 '+take.length+' 个音'
    if(take.length>=180)finishRecording()
   }
@@ -150,25 +153,10 @@ function tap(i,time){
  logResult(ok,avg)
  msg.textContent=(ok?'✓ ':'')+feedback
 }
-function jam(){
- const beat=60/Number(level.value),bar=beat*4
- let start=ctx.currentTime+.08
- function schedule(){
-  if(start<ctx.currentTime)start=ctx.currentTime+.05
-  ;[[-15,-5,0,4],[-19,-3,0,4],[-24,-5,-1,4],[-17,-5,-1,2]].forEach((ch,j)=>{
-   const t=start+j*bar
-   ch.forEach((n,h)=>tone(n,t+h*.025,bar*1.2,.14))
-   tone(ch[1],t+beat*2,beat*2,.1)
-   later(()=>Array.from($('slots').children).forEach((b,i)=>b.classList.toggle('filled',i===j)),t-ctx.currentTime)
-  })
-  start+=bar*4;later(schedule,start-ctx.currentTime-.3)
- }
- schedule()
-}
 async function listen(reveal=false){
  if(busy){stop();if(mode!==2)heard=false;reset();update();return}
  unlock();const token=++version;busy=true;update()
- try{await ctx.resume();await loadBank(voice())}catch{stop();msg.textContent='声音未启动，请再试一次';return}
+ try{await ctx.resume();await Promise.all([loadBank(voice()),mode===2?loadBank(jamPrefs().voice):null])}catch{stop();msg.textContent='声音未启动，请再试一次';return}
  if(token!==version)return
  runWave(duration())
  if(mode===2){jam();return}
@@ -203,9 +191,9 @@ function audition(seq,btn){
  if(same)return
  unlock();preview=btn;btn.textContent='停止'
  const start=ctx.currentTime+.04
- for(const [n,t] of seq){
+ for(const [n,t,actualPitch] of seq){
   const offset=(t-seq[0][1])/1000
-  tone(notes[n],start+offset,.65)
+  tone(Number.isFinite(actualPitch)?actualPitch:notes[n],start+offset,.65)
   if(btn===$('replay'))later(()=>flash(n),offset+.04)
  }
  later(()=>{stop();if(btn===$('replay'))msg.textContent='回放结束'},(seq.at(-1)[1]-seq[0][1])/1000+.75)
@@ -298,7 +286,7 @@ function sheet(settings){
  $('prefs').hidden=!settings;$('guide').hidden=settings
  $('guideText').textContent=mode===4?guide():[
  '第一个 C 用来定位，不用复弹。等「轮到你了」出现，再按顺序弹后面的音。橙色格子表示音高有偏差，可以重试，或看亮键示范。右上角可以调慢示范。',
- '等示范结束，从第一击开始模仿。系统比较相邻两击的间隔，平均误差不超过 100 毫秒就算通过。早或晚指相对上一击的间隔。','点播放，亮起的和弦会随伴奏变化。点「录旋律」后弹琴，再点「结束」。只保存琴键和时间，不录麦克风或伴奏。新录制会替换未收藏的片段。'
+ '等示范结束，从第一击开始模仿。系统比较相邻两击的间隔，平均误差不超过 100 毫秒就算通过。早或晚指相对上一击的间隔。','点「选进行」挑伴奏，点和弦可试听、替换、插入或删除。紫色小点表示当前和弦内音。伴奏设置可整体移调，选择乐器、节奏和拍数。点「录旋律」后弹琴，再点「结束」。只保存琴键和时间，不录麦克风或伴奏。新录制会替换未收藏的片段。'
  ][mode]
  $('sheet').showModal()
 }
@@ -319,7 +307,7 @@ for(let i=0;i<12;i++){
  $('grooves').append(path)
 }
 tabs.forEach((b,i)=>b.onclick=()=>{if(!b.classList.contains('active'))choose(i)})
-level.onchange=()=>{prefs['mode'+mode]=level.selectedIndex;write('gym-settings',prefs);if(mode===4){stop();if(q)q.opts.mode4=level.selectedIndex;return}fresh()}
+level.onchange=()=>{if(mode===2){resumeJam=busy;applyJam({bpm:Number(level.value)});return}prefs['mode'+mode]=level.selectedIndex;write('gym-settings',prefs);if(mode===4){stop();if(q)q.opts.mode4=level.selectedIndex;return}fresh()}
 play.onclick=()=>{if(mode===4)return earPlay('full');if(preview)stop();listen()}
 $('answer').onclick=()=>listen(true);$('again').onclick=reset;$('next').onclick=fresh
 $('settings').onclick=()=>sheet(true);$('help').onclick=()=>sheet(false)
