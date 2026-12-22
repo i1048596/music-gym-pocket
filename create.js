@@ -106,7 +106,7 @@ async function creativePlay(kind='start',item){
  const type=exercise(),token=++version
  if(type==='relay'&&kind==='answer'&&!item&&!reply.length){$('earStatus').textContent='请先录下你的接句';return}
  busy=true;update()
- try{await Promise.all([warm(),ctx.resume(),loadBank('electric'),loadBank('bass-electric'),loadBank(craft.lead)])}
+ try{await Promise.all([warm(),audioReady(),loadBank('electric'),loadBank('bass-electric'),loadBank(craft.lead)])}
  catch{if(token===version)stop();return}
  if(token!==version)return
  if(type==='relay'){

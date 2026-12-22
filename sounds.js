@@ -1,4 +1,4 @@
-﻿// Sample locations are offsets in semitones from middle C, in 3-second slices.
+// Sample locations are offsets in semitones from middle C, in 3-second slices.
 const banks={
  grand:Array.from({length:17},(_,i)=>i*3-24),
  ep2:Array.from({length:17},(_,i)=>i*3-24),
@@ -16,7 +16,15 @@ function loadBank(id){
  if(!pending[id])pending[id]=fetch('./'+id+'.mp3').then(r=>{if(!r.ok)throw Error();return r.arrayBuffer()})
  .then(data=>(ctx||new OfflineAudioContext(1,1,44100)).decodeAudioData(data)).then(b=>{buffers[id]=b})
  .catch(()=>{delete pending[id];$('soundStatus').textContent='采样暂时无法加载，正在使用柔和电琴。'})
- return pending[id]
+ // A stalled sample request must not block playback. Use synth until it arrives.
+ const request=pending[id]
+ return new Promise(resolve=>{
+  const timer=setTimeout(()=>{
+   if(ctx&&ctx.state==='running')audioNotice('乐器采样加载较慢，暂用合成音播放。')
+   resolve()
+  },1800)
+  request.then(()=>{clearTimeout(timer);resolve()})
+ })
 }
 function voice(){return $('timbre').value}
 function warm(){

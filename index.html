@@ -14,9 +14,11 @@
 <main>
 <header>
 <div class="brand"><svg viewBox="0 0 24 24"><path d="M3 10v4M7.5 6v12M12 3v18M16.5 8v8M21 10v4"/></svg>Music Gym</div>
+<button id="checkAudio" aria-label="重新启动声音并试音">试音</button>
 <button id="goal" aria-label="今日目标和练习记录"><span id="ring"></span><b id="score"></b></button>
 <button id="settings" aria-label="练习设置"><svg viewBox="0 0 24 24"><path d="M4 7h4m4 0h8M4 17h9m4 0h3"/><circle cx="10" cy="7" r="2.4"/><circle cx="15" cy="17" r="2.4"/></svg></button>
 </header>
+<p id="audioNotice" role="status" hidden></p>
 <div id="studio">
 <div id="earBar" hidden>
 <button id="library">练习目录 ⌄</button><button id="configure">练习选项</button><button id="focus">专注</button>
@@ -77,10 +79,11 @@
 <dialog id="drawer"><form method="dialog"><div class="line"><h2 id="drawerTitle"></h2><button aria-label="关闭">×</button></div></form><div id="contents"></div></dialog>
 <dialog id="sheet"><form method="dialog"><div class="line"><h2 id="sheetTitle"></h2><button aria-label="关闭">×</button></div></form>
 <div id="prefs">
+<label>应用音量<input type="range" id="volume" min="5" max="90" value="60"></label>
 <label>每日目标<select id="daily"><option value="3">3 轮</option><option value="5">5 轮</option><option value="10">10 轮</option><option value="15">15 轮</option></select></label>
 <label>乐器音色<select id="timbre"><option value="grand">C5 三角钢琴</option><option value="velvet">C5 暖音钢琴</option><option value="ep2">明亮电钢琴</option><option value="nylon">尼龙弦吉他</option><option>柔和电琴</option><option>清透木琴</option><option>纯净正弦</option><option value="piano">原版钢琴</option><option value="electric">电钢琴</option><option value="guitar-acoustic">木吉他</option><option value="bass-electric">电贝斯</option><option value="violin">小提琴</option><option value="flute">长笛</option></select></label>
 <div class="tiles" id="voiceTests"><button id="trySound">试听短句</button><button id="tryChord">试听和弦</button></div><p id="soundStatus"></p><div id="audioPrefs"></div><label>旋律示范速度<select id="speed"><option value="1">标准</option><option value="1.4">慢速</option><option value=".75">快速</option></select></label>
-<label>应用音量<input type="range" id="volume" min="5" max="90" value="60"></label>
+
 <button id="wake">保持屏幕常亮</button><p><a href="CREDITS.txt" target="_blank" rel="noopener">采样来源与授权</a></p>
 <p>每道题首次通过算一轮，重试不会重复计数。即兴收藏单独保存。</p>
 </div>

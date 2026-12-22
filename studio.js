@@ -32,10 +32,69 @@ function logResult(ok,error){
  s.error+=error;write('gym-detail-'+day(),s)
  if(ok&&!shown){score(1);shown=true}
 }
+let noticeTimer,starting
+function audioNotice(message){
+ clearTimeout(noticeTimer)
+ const box=$('audioNotice')
+ box.hidden=false;box.textContent=message
+ noticeTimer=setTimeout(()=>box.hidden=true,8500)
+}
 function unlock(){
- ctx??=new (window.AudioContext||window.webkitAudioContext)()
- if(ctx.state!=='running')ctx.resume().catch(()=>msg.textContent='请再点一次播放')
- if(!bus){bus=ctx.createGain();bus.gain.value=Number($('volume').value)/100;bus.connect(ctx.destination);wireAudio();loadBank(voice())}
+ try{
+  if(navigator.audioSession&&navigator.audioSession.type!=='playback')navigator.audioSession.type='playback'
+ }catch{}
+ if(!ctx||ctx.state==='closed'){
+  ctx=new (window.AudioContext||window.webkitAudioContext)()
+  bus=null
+  const active=ctx
+  active.onstatechange=()=>{
+   if(active===ctx&&active.state==='interrupted'&&!document.hidden){
+    stop();audioNotice('声音被系统中断，请点「试音」恢复。')
+   }
+  }
+ }
+ if(ctx.state!=='running'){
+  const active=ctx
+  starting=active.resume().catch(()=>{})
+  const prime=active.createBufferSource()
+  prime.buffer=active.createBuffer(1,1,active.sampleRate)
+  prime.connect(active.destination);prime.start()
+ }else starting=Promise.resolve()
+ if(!bus){
+  bus=ctx.createGain();bus.gain.value=Number($('volume').value)/100
+  bus.connect(ctx.destination);wireAudio();loadBank(voice())
+ }
+}
+async function audioReady(){
+ const active=ctx
+ let timeout
+ try{
+  await Promise.race([starting,new Promise(resolve=>timeout=setTimeout(resolve,1800))])
+  if(active!==ctx||active.state!=='running'){
+   if(active===ctx)audioNotice('声音未启动，请点「试音」。若仍无声，请用 Safari 打开并检查静音模式。')
+   throw Error('Audio unavailable')
+  }
+ }finally{clearTimeout(timeout)}
+}
+// iOS grants activation on touchend, after a key's pointerdown.
+document.addEventListener('touchend',()=>{
+ if(ctx&&ctx.state!=='running'&&ctx.state!=='closed')ctx.resume().catch(()=>{})
+},{capture:true,passive:true})
+$('checkAudio').onclick=async()=>{
+ stop();finishRecording();endTake()
+ const token=version,old=ctx
+ ctx=null
+ if(old&&old.state!=='closed')old.close().catch(()=>{})
+ try{
+  unlock()
+  const active=ctx,initial=active.currentTime
+  synth(0,initial+.04,.55,.36,false,'纯净正弦')
+  synth(7,initial+.43,.65,.36,false,'纯净正弦')
+  await audioReady()
+  if(version!==token)return
+  audioNotice('试音：两声提示音。若听不到，请检查媒体音量、静音开关和蓝牙输出。')
+  later(()=>{if(active.currentTime===initial)audioNotice('播放被暂停，请用 Safari 打开后再点「试音」。')},.55)
+ }catch{if(token===version)audioNotice('声音未启动，请用 Safari 打开，关闭静音后再点「试音」。')}
 }
 function synth(n,t,len,g,drum=false,id=voice()){
  const sound=drum?0:Math.max(0,['柔和电琴','清透木琴','纯净正弦'].indexOf(id))
@@ -156,7 +215,7 @@ function tap(i,time){
 async function listen(reveal=false){
  if(busy){stop();if(mode!==2)heard=false;reset();update();return}
  unlock();const token=++version;busy=true;update()
- try{await ctx.resume();await Promise.all([loadBank(voice()),mode===2?loadBank(jamPrefs().voice):null])}catch{stop();msg.textContent='声音未启动，请再试一次';return}
+ try{await audioReady();await Promise.all([loadBank(voice()),mode===2?loadBank(jamPrefs().voice):null])}catch{if(token===version){stop();msg.textContent='声音未启动，请再试一次'}return}
  if(token!==version)return
  runWave(duration())
  if(mode===2){jam();return}

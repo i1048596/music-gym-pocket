@@ -240,3 +240,7 @@ body[data-mode="2"] #slots{margin:7px 0}
 }
 @media(max-width:350px){body[data-mode="2"] #slots .chord{font-size:12px}body[data-mode="2"] #keys button{font-size:14px}}
 @media(orientation:landscape) and (max-height:550px){body[data-mode="2"] #keys button{height:40vh}}
+
+#checkAudio{padding:0 9px;color:var(--mint);font-size:13px;min-width:44px}
+#audioNotice{padding:10px 12px;border-radius:12px;background:#263d35;color:#dbf5d5;margin:6px 0 12px}
+@media(max-width:360px){header{gap:2px}.brand{gap:4px;font-size:17px}.brand svg{width:24px}#goal{gap:3px}}

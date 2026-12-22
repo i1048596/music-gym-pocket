@@ -156,7 +156,7 @@ async function earPlay(kind='full',after){
  const token=++version
  busy=true;update();earUpdate()
  const {events,time}=timeline(kind)
- try{await Promise.all([warm(),ctx.resume(),...events.map(e=>loadBank(e.voiceId))])}
+ try{await Promise.all([warm(),audioReady(),...events.map(e=>loadBank(e.voiceId))])}
  catch{if(token===version){stop();$('earStatus').textContent='声音未启动，请再试一次'}return}
  if(token!==version)return
  const start=ctx.currentTime+.06
